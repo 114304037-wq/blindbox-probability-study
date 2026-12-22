@@ -1,0 +1,30 @@
+test_box_is_deterministic (test_models.BlindBoxModelTests.test_box_is_deterministic) ... ok
+test_exchange_k6 (test_models.BlindBoxModelTests.test_exchange_k6) ... ok
+test_exchange_transition_rows_sum_to_one (test_models.BlindBoxModelTests.test_exchange_transition_rows_sum_to_one) ... ok
+test_invalid_k_rejected (test_models.BlindBoxModelTests.test_invalid_k_rejected) ... ok
+test_k_one_all_rules (test_models.BlindBoxModelTests.test_k_one_all_rules) ... ok
+test_random_coupon_collector_k6 (test_models.BlindBoxModelTests.test_random_coupon_collector_k6) ... ok
+test_seed_reproducibility (test_models.BlindBoxModelTests.test_seed_reproducibility) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.187s
+
+OK
+test_boundary_one_style_case (test_validate_crosscheck.CrosscheckSkillTests.test_boundary_one_style_case) ... ok
+test_cdf_above_one_is_rejected (test_validate_crosscheck.CrosscheckSkillTests.test_cdf_above_one_is_rejected) ... ok
+test_duplicate_summary_key_is_rejected (test_validate_crosscheck.CrosscheckSkillTests.test_duplicate_summary_key_is_rejected) ... ok
+test_fractional_draw_index_is_rejected (test_validate_crosscheck.CrosscheckSkillTests.test_fractional_draw_index_is_rejected) ... ok
+test_invalid_rule_is_rejected (test_validate_crosscheck.CrosscheckSkillTests.test_invalid_rule_is_rejected) ... ok
+test_negative_pmf_is_rejected (test_validate_crosscheck.CrosscheckSkillTests.test_negative_pmf_is_rejected) ... ok
+test_negative_tail_mass_is_rejected (test_validate_crosscheck.CrosscheckSkillTests.test_negative_tail_mass_is_rejected) ... ok
+test_nonfinite_tolerance_is_rejected (test_validate_crosscheck.CrosscheckSkillTests.test_nonfinite_tolerance_is_rejected) ... ok
+test_normal_six_style_case (test_validate_crosscheck.CrosscheckSkillTests.test_normal_six_style_case) ... ok
+test_python_r_pmf_difference_is_rejected (test_validate_crosscheck.CrosscheckSkillTests.test_python_r_pmf_difference_is_rejected) ... ok
+test_q95_greater_than_q99_is_rejected (test_validate_crosscheck.CrosscheckSkillTests.test_q95_greater_than_q99_is_rejected) ... ok
+test_summary_distribution_key_mismatch_is_rejected (test_validate_crosscheck.CrosscheckSkillTests.test_summary_distribution_key_mismatch_is_rejected) ... ok
+test_tail_mass_above_one_is_rejected (test_validate_crosscheck.CrosscheckSkillTests.test_tail_mass_above_one_is_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.019s
+
+OK

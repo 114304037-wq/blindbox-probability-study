@@ -1,0 +1,12 @@
+資料字典　2026-12-22
+來源：自訂機率模型與模擬。無個人樣本。下列 CSV 位於 repro/output。
+python_exact_summary.csv：每個 k 與 rule 一列，共 18 組。
+python_exact_distribution.csv：鍵為 k、rule、draws。Python 可能略去不可能完成的前段抽數。
+python_simulation_summary.csv：每組各 100,000 次模擬的摘要。
+python_simulation_check.csv：精確解與模擬平均、分位數及偏差比較。
+k：正整數，款式數。rule：random 純隨機、exchange 重複兌換、box 保證端盒。rule_label：中文名稱。
+draws：付費抽數。simulation_id：組內實驗序號。seed：亂數種子。n_simulations：每組實驗次數。
+mean、sd、mean_se：平均抽數、標準差、平均的標準誤。q95、q99：累積機率首達 95%、99% 的抽數。
+pmf、cdf、survival：恰好在此抽完成、此抽內完成、此抽後仍未完成的機率。tail_mass：截斷後剩餘機率。
+exact_ 與 simulation_ 前綴區分精確解與模擬結果。mean_difference 為模擬減理論，mean_difference_in_SE 以標準誤為單位。端盒標準誤為零，直接驗證固定值。
+原始資料可用隨附程式重建。網頁下載的 CSV 為瀏覽器當次另行模擬，使用 Mulberry32；Python 使用 NumPy。
