@@ -78,12 +78,20 @@ BlindBox_Project/
 
 ## 3. Windows 電腦：從零開始執行
 
+**本次實測環境與重現結果（作者回報）**
+
+作者在 Windows 11 x64 使用 Python 3.15、R 4.6.1、ggplot2 4.0.5 與 renv 1.3.1。依作者回報，外部測試環境相同。
+
+2026 年 12 月 22 日，外部同學陳楓榆依 README 在全新資料夾重跑，輸出與作者一致，重現測試通過。
+
+以下安裝建議列出最低建議版本。
+
 ### 步驟 1：安裝軟體
 
 1. 安裝 Python 3.11 或更新版本。
-2. 安裝 R（建議 R 4.2 或更新版本）。
+2. 安裝 R 4.6.1，以符合 renv.lock 的實測版本。
 3. 安裝 RStudio（建議，但不是必要）。
-4. 將整個 `BlindBox_Project` 資料夾解壓縮到容易找到的位置。
+4. 解壓縮後進入含有 `BlindBox_Project.Rproj` 的資料夾。下文以 `BlindBox_Project` 為資料夾名稱範例，請依實際位置調整。
 
 ### 步驟 2：建立 Python 環境
 
@@ -159,15 +167,19 @@ python python/run_analysis.py --ks 3 4 6 8 10 12 --no-sim
 - `python_simulation_results.csv`：每次模擬的原始抽數結果。
 - `python_simulation_check.csv`：Python 精確值與模擬值的比較。
 
-### 步驟 6：安裝 R 套件
+### 步驟 6：還原 R 套件環境
 
-第一次使用 R 時，在 RStudio Console 執行：
+請保留原始 ZIP，另解壓縮至新資料夾。重跑會更新 output 下的同名檔案。若已完成步驟 1 至 5，請繼續使用剛才的專案資料夾。
+
+安裝 R 4.6.1 後，用 RStudio 開啟含有 renv.lock 的 BlindBox_Project.Rproj。首次啟動需要連網，請保留 .Rprofile、renv/activate.R 和 renv/settings.json。在 Console 執行下列指令，確認套件清單後同意還原。
 
 ```r
-install.packages("ggplot2")
+if (!"renv" %in% loadedNamespaces()) source("renv/activate.R")
+renv::restore()
+renv::status()
 ```
 
-本專案 R 程式其餘部分使用 R 內建功能，不需要額外套件。
+renv.lock 固定套件版本，R 本身需另行安裝。原始環境記錄在 output/R_sessionInfo.txt。若只要核對精確解，可直接使用隨附的 Python 精確摘要與分布 CSV，從此步開始。要重建完整模擬圖，請先完成 Python 模擬。
 
 ### 步驟 7：執行 R 獨立計算與交叉驗證
 
@@ -175,7 +187,7 @@ install.packages("ggplot2")
 
 1. 選擇 `File -> Open Project`，開啟 `BlindBox_Project.Rproj`。
 2. 確認 Console 的工作目錄是 `BlindBox_Project` 專案根目錄，而不是 `R` 子資料夾。
-3. 開啟 `R/run_analysis.R`，執行整份程式。
+3. 在 Console 執行 `source("R/run_analysis.R")`。
 
 也可以在 PowerShell 專案根目錄執行：
 
@@ -187,7 +199,7 @@ R 會重新計算精確分布，並讀取 Python 輸出作交叉比較。請優�
 
 `output/r_python_exact_comparison.csv`
 
-其中 `exact_match_1e8` 若為 `TRUE`，代表平均數、標準差、Q95、Q99 與共同抽數範圍內的 CDF 差異均通過 `1e-8` 的數值容差。
+應有 6 種款式數 × 3 種規則，共 18 組，每組各一列。其中 `exact_match_1e8` 若為 `TRUE`，代表平均數、標準差、Q95、Q99 與共同抽數範圍內的 CDF 差異均通過 `1e-8` 的數值容差。
 
 ### 步驟 8：查看 R 圖表
 
