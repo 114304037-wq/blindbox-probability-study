@@ -17,62 +17,109 @@ def write_csv(path, rows):
 
 
 def fixture_rows(k, rule, finish):
-    pmf = []
+    rows, cdf = [], 0.0
     for n in range(finish + 1):
-        pmf.append(1.0 if n == finish else 0.0)
-    rows = []
-    cdf = 0.0
-    for n, p in enumerate(pmf):
-        cdf += p
-        rows.append({
-            "k": k, "rule": rule, "draws": n,
-            "pmf": p, "cdf": cdf, "survival": max(0.0, 1.0-cdf)
-        })
+        pmf = 1.0 if n == finish else 0.0
+        cdf += pmf
+        rows.append({"k": str(k), "rule": rule, "draws": str(n),
+                     "pmf": str(pmf), "cdf": str(cdf),
+                     "survival": str(max(0.0, 1.0 - cdf))})
     return rows
 
 
-def write_case(folder, k):
+def write_case(folder, k=6):
     summary, dist = [], []
     for rule in ("random", "exchange", "box"):
-        # Synthetic point-mass fixtures test the validator mechanics only.
         finish = 1 if k == 1 else k
-        summary.append({
-            "k": k, "rule": rule, "mean": finish, "sd": 0,
-            "q95": finish, "q99": finish, "tail_mass": 0
-        })
+        summary.append({"k": str(k), "rule": rule, "mean": str(finish),
+                        "sd": "0", "q95": str(finish), "q99": str(finish),
+                        "tail_mass": "0"})
         dist.extend(fixture_rows(k, rule, finish))
-    for name in ("python", "r"):
-        write_csv(folder / f"{name}_exact_summary.csv", summary)
-        write_csv(folder / f"{name}_exact_distribution.csv", dist)
+    for lang in ("python", "r"):
+        write_csv(folder / f"{lang}_exact_summary.csv", summary)
+        write_csv(folder / f"{lang}_exact_distribution.csv", dist)
 
 
 class CrosscheckSkillTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.folder = Path(self.tmp.name)
+        write_case(self.folder)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def mutate_csv(self, filename, mutate):
+        path = self.folder / filename
+        with path.open("r", encoding="utf-8") as f:
+            rows = list(csv.DictReader(f))
+        mutate(rows)
+        write_csv(path, rows)
+
     def test_normal_six_style_case(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            folder = Path(tmp)
-            write_case(folder, 6)
-            result = validate(folder)
-            self.assertTrue(any("PASS" in x for x in result))
+        self.assertTrue(any("PASS" in x for x in validate(self.folder)))
 
     def test_boundary_one_style_case(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            folder = Path(tmp)
-            write_case(folder, 1)
-            result = validate(folder)
-            self.assertTrue(any("PASS" in x for x in result))
+        write_case(self.folder, k=1)
+        self.assertTrue(any("PASS" in x for x in validate(self.folder)))
 
     def test_duplicate_summary_key_is_rejected(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            folder = Path(tmp)
-            write_case(folder, 1)
-            path = folder / "r_exact_summary.csv"
-            with path.open("r", encoding="utf-8") as f:
-                rows = list(csv.DictReader(f))
-            rows.append(rows[0])
-            write_csv(path, rows)
-            with self.assertRaises(ValidationError):
-                validate(folder)
+        self.mutate_csv("r_exact_summary.csv", lambda rows: rows.append(rows[0].copy()))
+        with self.assertRaisesRegex(ValidationError, "重複鍵"):
+            validate(self.folder)
+
+    def test_negative_tail_mass_is_rejected(self):
+        self.mutate_csv("python_exact_summary.csv", lambda rows: rows[0].update(tail_mass="-0.1"))
+        with self.assertRaisesRegex(ValidationError, "tail_mass"):
+            validate(self.folder)
+
+    def test_tail_mass_above_one_is_rejected(self):
+        self.mutate_csv("python_exact_summary.csv", lambda rows: rows[0].update(tail_mass="1.1"))
+        with self.assertRaisesRegex(ValidationError, "tail_mass"):
+            validate(self.folder)
+
+    def test_negative_pmf_is_rejected(self):
+        self.mutate_csv("python_exact_distribution.csv", lambda rows: rows[0].update(pmf="-0.01"))
+        with self.assertRaisesRegex(ValidationError, "PMF"):
+            validate(self.folder)
+
+    def test_cdf_above_one_is_rejected(self):
+        self.mutate_csv("r_exact_distribution.csv", lambda rows: rows[-1].update(cdf="1.01", survival="0"))
+        with self.assertRaisesRegex(ValidationError, "CDF"):
+            validate(self.folder)
+
+    def test_fractional_draw_index_is_rejected(self):
+        self.mutate_csv("python_exact_distribution.csv", lambda rows: rows[0].update(draws="0.5"))
+        with self.assertRaisesRegex(ValidationError, "必須是整數"):
+            validate(self.folder)
+
+    def test_summary_distribution_key_mismatch_is_rejected(self):
+        self.mutate_csv("python_exact_distribution.csv",
+                        lambda rows: rows.__setitem__(slice(None),
+                            [row for row in rows if row["rule"] != "box"]))
+        with self.assertRaisesRegex(ValidationError, "摘要與分布"):
+            validate(self.folder)
+
+    def test_invalid_rule_is_rejected(self):
+        self.mutate_csv("r_exact_summary.csv", lambda rows: rows[0].update(rule="unknown"))
+        with self.assertRaisesRegex(ValidationError, "不合法鍵"):
+            validate(self.folder)
+
+    def test_q95_greater_than_q99_is_rejected(self):
+        self.mutate_csv("python_exact_summary.csv", lambda rows: rows[0].update(q95="7", q99="6"))
+        with self.assertRaisesRegex(ValidationError, "Q95"):
+            validate(self.folder)
+
+    def test_python_r_pmf_difference_is_rejected(self):
+        # Keep the CDF internally valid while making one language's PMF disagree.
+        self.mutate_csv("r_exact_distribution.csv", lambda rows: rows[0].update(pmf="0.01"))
+        with self.assertRaises(ValidationError):
+            validate(self.folder)
+
+    def test_nonfinite_tolerance_is_rejected(self):
+        with self.assertRaisesRegex(ValidationError, "tolerance"):
+            validate(self.folder, float("nan"))
 
 
 if __name__ == "__main__":
-    unittest.main()
+    unittest.main(verbosity=2)

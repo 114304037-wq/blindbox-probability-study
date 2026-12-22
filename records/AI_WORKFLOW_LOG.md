@@ -54,3 +54,35 @@
 
 ## Reflect｜限制與下一步
 目前 GitHub 已有 Python 輸出及 R 原始碼，但本次工作環境沒有 R 執行環境，因此尚不能提供 R 成功執行的實證。AI Skill 的合成測試只驗證檢查器本身，不可當作 Python/R 實際交叉驗證結果。下一步需在 Windows 專案根目錄依重現手冊執行 R，保存 CSV、圖表及 `R_sessionInfo.txt`，再執行跨語言驗證器；最後由非主要作者在全新資料夾重跑。
+
+## 2026-12-22｜AI Skill 驗證器修正版紀錄
+
+### 本次修改範圍
+依檢視原始驗證器後發現的缺口，更新以下檔案：
+- `AI_SKILL/scripts/validate_crosscheck.py`
+- `AI_SKILL/tests/test_validate_crosscheck.py`
+- `AI_SKILL/SKILL.md`
+- `records/AI_SKILL_TEST_RESULT.txt`
+- `records/REPRODUCIBILITY_RUNBOOK.md`
+- `README.txt`
+
+### 修改內容與理由
+1. 加入摘要與分布 `(k, rule)` 鍵集合核對，避免摘要存在但分布缺組，或分布出現無摘要對應的組別。
+2. `k`、`draws` 改為嚴格整數檢查，避免將 `1.5` 靜默轉成 `1`。
+3. 加入規則名稱、PMF、CDF、survival、tail mass 範圍檢查，以及 `sd`、分位數非負與 `Q95 <= Q99` 檢查。
+4. 加入摘要／分布鍵、PMF 累積與 CDF、PMF 加 tail mass、survival 與 CDF 的一致性檢查。
+5. Python/R 比對擴充至 PMF、CDF、survival、mean、sd、tail mass；Q95、Q99 維持完全相同判準。
+6. 容許值必須為有限且介於 0 與 1 的數值，拒絕 NaN/Inf。
+7. 將合成測試由 3 個擴充為 13 個，涵蓋正常、邊界與多種錯誤輸入。
+
+### 本次實際測試證據
+- 執行命令：`python -m unittest discover -s AI_SKILL/tests -v`
+- 執行環境：Python 3.13.5（本次工作執行環境）
+- 結果：13 tests，全部通過（Exit code 0）。完整終端輸出保存於 `records/AI_SKILL_TEST_RESULT.txt`。
+- `python -m py_compile AI_SKILL/scripts/validate_crosscheck.py AI_SKILL/tests/test_validate_crosscheck.py`：通過。
+- CLI 非有限容許值測試：`--tolerance nan` 回傳 Exit code 1，並顯示明確錯誤訊息，符合預期拒絕行為。
+
+### 尚未完成、不可宣稱通過的項目
+- 本次只驗證 AI Skill 檢查器本身，測試資料為程式產生的合成資料。
+- R 實際執行、真實 Python/R CSV 交叉驗證、非主要作者全新資料夾重現測試，仍須依 `records/REPRODUCIBILITY_RUNBOOK.md` 在使用者／測試者環境完成。
+- 本次沒有修改或覆寫研究模型的 Python/R 主程式及研究輸出數據。

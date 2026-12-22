@@ -9,19 +9,21 @@ from pathlib import Path
 SUMMARY_FIELDS = {"k", "rule", "mean", "sd", "q95", "q99", "tail_mass"}
 DIST_FIELDS = {"k", "rule", "draws", "pmf", "cdf", "survival"}
 RULES = {"random", "exchange", "box"}
+NUMERIC_SUMMARY_FIELDS = ("mean", "sd", "q95", "q99", "tail_mass")
 
 
 class ValidationError(Exception):
-    pass
+    """Raised when an input file or cross-language result is invalid."""
 
 
-def read_csv(path: Path, required: set[str]) -> list[dict]:
-    if not path.exists():
+def read_csv(path: Path, required: set[str]) -> list[dict[str, str]]:
+    if not path.is_file():
         raise ValidationError(f"缺少檔案：{path}")
     with path.open("r", encoding="utf-8-sig", newline="") as f:
         reader = csv.DictReader(f)
-        fields = set(reader.fieldnames or [])
-        missing = required - fields
+        if reader.fieldnames is None:
+            raise ValidationError(f"{path.name} 缺少標頭列")
+        missing = required - set(reader.fieldnames)
         if missing:
             raise ValidationError(f"{path.name} 缺少欄位：{sorted(missing)}")
         rows = list(reader)
@@ -40,6 +42,13 @@ def number(row: dict, field: str, file_name: str) -> float:
     return value
 
 
+def integer_value(row: dict, field: str, file_name: str) -> int:
+    value = number(row, field, file_name)
+    if not value.is_integer():
+        raise ValidationError(f"{file_name} 欄位 {field} 必須是整數，實際為 {value}")
+    return int(value)
+
+
 def unique_index(rows: list[dict], keys: tuple[str, ...], file_name: str) -> dict:
     out = {}
     for row in rows:
@@ -54,96 +63,124 @@ def close(a: float, b: float, tol: float) -> bool:
     return abs(a - b) <= tol
 
 
+def validate_summary(rows: list[dict], label: str) -> dict:
+    index = unique_index(rows, ("k", "rule"), f"{label}_exact_summary.csv")
+    for key, row in index.items():
+        k = integer_value(row, "k", f"{label}_exact_summary.csv")
+        if k < 1 or row["rule"] not in RULES:
+            raise ValidationError(f"{label} 摘要含不合法鍵：{key}")
+        values = {field: number(row, field, f"{label}_exact_summary.csv")
+                  for field in NUMERIC_SUMMARY_FIELDS}
+        if values["sd"] < 0:
+            raise ValidationError(f"{label} 摘要標準差不可為負數：{key}")
+        if values["q95"] < 0 or values["q99"] < 0:
+            raise ValidationError(f"{label} 摘要分位數不可為負數：{key}")
+        if values["q95"] > values["q99"]:
+            raise ValidationError(f"{label} 摘要 Q95 不可大於 Q99：{key}")
+        if not 0 <= values["tail_mass"] <= 1:
+            raise ValidationError(f"{label} 摘要 tail_mass 必須介於 0 與 1：{key}")
+    return index
+
+
+def validate_distribution(rows: list[dict], summary_index: dict, label: str,
+                           tol: float) -> dict:
+    file_name = f"{label}_exact_distribution.csv"
+    index = unique_index(rows, ("k", "rule", "draws"), file_name)
+    grouped: dict[tuple[str, str], list[dict]] = {}
+    for row in rows:
+        k = integer_value(row, "k", file_name)
+        draw = integer_value(row, "draws", file_name)
+        rule = row["rule"]
+        pmf = number(row, "pmf", file_name)
+        cdf = number(row, "cdf", file_name)
+        survival = number(row, "survival", file_name)
+        key = (row["k"], rule)
+        if k < 1 or draw < 0 or rule not in RULES:
+            raise ValidationError(f"{label} 分布含不合法鍵：{key + (row['draws'],)}")
+        if key not in summary_index:
+            raise ValidationError(f"{label} 分布鍵 {key} 在摘要中不存在")
+        if not 0 <= pmf <= 1:
+            raise ValidationError(f"{label} PMF 必須介於 0 與 1：{key}, draws={draw}, pmf={pmf}")
+        if not 0 <= cdf <= 1:
+            raise ValidationError(f"{label} CDF 必須介於 0 與 1：{key}, draws={draw}, cdf={cdf}")
+        if not 0 <= survival <= 1:
+            raise ValidationError(f"{label} survival 必須介於 0 與 1：{key}, draws={draw}")
+        if not close(survival, max(0.0, 1.0 - cdf), max(tol, 1e-10)):
+            raise ValidationError(f"{label} survival 與 CDF 不一致：{key}, draws={draw}")
+        grouped.setdefault(key, []).append(row)
+
+    if set(grouped) != set(summary_index):
+        missing = sorted(set(summary_index) - set(grouped))
+        extra = sorted(set(grouped) - set(summary_index))
+        raise ValidationError(
+            f"{label} 摘要與分布的 (k, rule) 鍵集合不同；缺少分布={missing}，多出分布={extra}"
+        )
+
+    for key, group in grouped.items():
+        group.sort(key=lambda x: integer_value(x, "draws", file_name))
+        draws = [integer_value(x, "draws", file_name) for x in group]
+        if draws != list(range(len(draws))):
+            raise ValidationError(f"{label} 分布抽數索引必須從 0 連續遞增：{key}")
+        cdfs = [number(x, "cdf", file_name) for x in group]
+        pmfs = [number(x, "pmf", file_name) for x in group]
+        if any(cdfs[i] + tol < cdfs[i - 1] for i in range(1, len(cdfs))):
+            raise ValidationError(f"{label} CDF 非單調：{key}")
+        running = 0.0
+        for i, (pval, cval) in enumerate(zip(pmfs, cdfs)):
+            running += pval
+            if not close(running, cval, max(tol, 1e-10)):
+                raise ValidationError(f"{label} PMF 累積與 CDF 不符：{key}, draws={i}")
+        tail_mass = number(summary_index[key], "tail_mass", f"{label}_exact_summary.csv")
+        if not close(sum(pmfs) + tail_mass, 1.0, max(tol, 1e-10)):
+            raise ValidationError(
+                f"{label} PMF 總和 + tail_mass 不等於 1：{key}，"
+                f"sum(PMF)={sum(pmfs):.12g}, tail_mass={tail_mass:.12g}"
+            )
+    return index
+
+
 def validate(output_dir: Path, tol: float = 1e-8) -> list[str]:
+    if not math.isfinite(tol) or not 0 < tol < 1:
+        raise ValidationError("tolerance 必須是有限數值，且介於 0 與 1 之間")
     ps = read_csv(output_dir / "python_exact_summary.csv", SUMMARY_FIELDS)
     rs = read_csv(output_dir / "r_exact_summary.csv", SUMMARY_FIELDS)
     pd = read_csv(output_dir / "python_exact_distribution.csv", DIST_FIELDS)
     rd = read_csv(output_dir / "r_exact_distribution.csv", DIST_FIELDS)
-
-    psm = unique_index(ps, ("k", "rule"), "python_exact_summary.csv")
-    rsm = unique_index(rs, ("k", "rule"), "r_exact_summary.csv")
-    pdm = unique_index(pd, ("k", "rule", "draws"), "python_exact_distribution.csv")
-    rdm = unique_index(rd, ("k", "rule", "draws"), "r_exact_distribution.csv")
-
+    psm, rsm = validate_summary(ps, "python"), validate_summary(rs, "r")
     if set(psm) != set(rsm):
         raise ValidationError("Python/R 摘要鍵集合不同")
+    pdm = validate_distribution(pd, psm, "python", tol)
+    rdm = validate_distribution(rd, rsm, "r", tol)
     if set(pdm) != set(rdm):
         raise ValidationError("Python/R 分布鍵集合不同；不可只比較交集")
 
-    messages = []
-    max_mean = max_sd = max_cdf = 0.0
+    maxima = {name: 0.0 for name in ("mean", "sd", "tail_mass", "pmf", "cdf", "survival")}
     for key in sorted(psm, key=lambda x: (int(x[0]), x[1])):
         p, r = psm[key], rsm[key]
-        for field in ("mean", "sd"):
+        for field in ("mean", "sd", "tail_mass"):
             diff = abs(number(p, field, "python_exact_summary.csv") -
                        number(r, field, "r_exact_summary.csv"))
-            if field == "mean":
-                max_mean = max(max_mean, diff)
-            else:
-                max_sd = max(max_sd, diff)
+            maxima[field] = max(maxima[field], diff)
             if diff > tol:
                 raise ValidationError(f"{key} 的 {field} 差異 {diff:.3g} 超過容許值 {tol}")
         for field in ("q95", "q99"):
-            if number(p, field, "python_exact_summary.csv") != number(r, field, "r_exact_summary.csv"):
-                raise ValidationError(f"{key} 的 {field} 不一致")
-        tail_diff = abs(number(p, "tail_mass", "python_exact_summary.csv") -
-                        number(r, "tail_mass", "r_exact_summary.csv"))
-        if tail_diff > max(tol, 1e-10):
-            raise ValidationError(f"{key} 的 tail_mass 差異 {tail_diff:.3g}")
-        if int(key[0]) < 1 or key[1] not in RULES:
-            raise ValidationError(f"不合法摘要鍵：{key}")
-
-    # Validate each language's distribution and then compare exact CDF values.
-    for label, rows, index in (
-        ("Python", pd, pdm), ("R", rd, rdm)
-    ):
-        grouped: dict[tuple[str, str], list[dict]] = {}
-        for row in rows:
-            k = int(number(row, "k", f"{label} distribution"))
-            draw = int(number(row, "draws", f"{label} distribution"))
-            pmf = number(row, "pmf", f"{label} distribution")
-            cdf = number(row, "cdf", f"{label} distribution")
-            survival = number(row, "survival", f"{label} distribution")
-            if k < 1 or draw < 0 or pmf < -tol:
-                raise ValidationError(f"{label} 分布有非法 k/draws/pmf：{k, draw, pmf}")
-            if not close(survival, max(0.0, 1.0-cdf), max(tol, 1e-10)):
-                raise ValidationError(f"{label} survival 與 CDF 不一致：{k, row['rule'], draw}")
-            grouped.setdefault((row["k"], row["rule"]), []).append(row)
-
-        for key, group in grouped.items():
-            group.sort(key=lambda x: int(x["draws"]))
-            draws = [int(x["draws"]) for x in group]
-            if draws != list(range(len(draws))):
-                raise ValidationError(f"{label} 分布抽數索引不連續：{key}")
-            cdfs = [number(x, "cdf", label) for x in group]
-            pmfs = [number(x, "pmf", label) for x in group]
-            summary_key = (key[0], key[1])
-            summary_row = (psm if label == "Python" else rsm)[summary_key]
-            tail_mass = number(summary_row, "tail_mass", f"{label} summary")
-            if abs(sum(pmfs) + tail_mass - 1.0) > max(tol, 1e-10):
-                raise ValidationError(f"{label} PMF 總和 + tail_mass 不等於 1：{key}")
-            if any(cdfs[i] + tol < cdfs[i-1] for i in range(1, len(cdfs))):
-                raise ValidationError(f"{label} CDF 非單調：{key}")
-            running = 0.0
-            for i, (pval, cval) in enumerate(zip(pmfs, cdfs)):
-                running += pval
-                if not close(running, cval, max(tol, 1e-10)):
-                    raise ValidationError(f"{label} PMF 累積與 CDF 不符：{key}, draws={i}")
+            pv, rv = number(p, field, "python_exact_summary.csv"), number(r, field, "r_exact_summary.csv")
+            if pv != rv:
+                raise ValidationError(f"{key} 的 {field} 不一致：Python={pv}，R={rv}")
 
     for key in pdm:
-        pc = number(pdm[key], "cdf", "python_exact_distribution.csv")
-        rc = number(rdm[key], "cdf", "r_exact_distribution.csv")
-        diff = abs(pc-rc)
-        max_cdf = max(max_cdf, diff)
-        if diff > tol:
-            raise ValidationError(f"{key} 的 CDF 差異 {diff:.3g} 超過容許值 {tol}")
+        for field in ("pmf", "cdf", "survival"):
+            pv = number(pdm[key], field, "python_exact_distribution.csv")
+            rv = number(rdm[key], field, "r_exact_distribution.csv")
+            diff = abs(pv - rv)
+            maxima[field] = max(maxima[field], diff)
+            if diff > tol:
+                raise ValidationError(f"{key} 的 {field} 差異 {diff:.3g} 超過容許值 {tol}")
 
-    messages.append(f"摘要鍵數：{len(psm)}；分布列數：{len(pdm)}")
-    messages.append(f"最大 mean 差異：{max_mean:.3g}")
-    messages.append(f"最大 sd 差異：{max_sd:.3g}")
-    messages.append(f"最大 CDF 差異：{max_cdf:.3g}")
-    messages.append(f"容許值：{tol:g}")
-    messages.append("PASS：Python/R 摘要、分布索引與數值檢查通過")
+    messages = [f"摘要鍵數：{len(psm)}；分布列數：{len(pdm)}"]
+    messages.extend(f"最大 {field} 差異：{maxima[field]:.3g}" for field in maxima)
+    messages.extend([f"容許值：{tol:g}",
+                     "PASS：Python/R 摘要、PMF、CDF、survival 與資料品質檢查通過"])
     return messages
 
 
@@ -152,9 +189,6 @@ def main() -> int:
     parser.add_argument("--output-dir", default="output", help="CSV 輸出資料夾")
     parser.add_argument("--tolerance", type=float, default=1e-8)
     args = parser.parse_args()
-    if not (0 < args.tolerance < 1):
-        print("FAIL：tolerance 必須介於 0 與 1 之間", file=sys.stderr)
-        return 1
     try:
         for message in validate(Path(args.output_dir), args.tolerance):
             print(message)

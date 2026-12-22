@@ -74,7 +74,7 @@ Rscript R/run_analysis.R
 .\.venv\Scripts\python.exe -m unittest discover -s AI_SKILL/tests -v
 ```
 
-這些是合成測試資料，只能證明檢查器能辨識正常、邊界與重複鍵案例；不能代替真實 R/Python 結果比對。
+目前測試套件有 13 個案例，涵蓋正常、邊界及多種非法輸入。這些是合成測試資料，只能證明檢查器能辨識已列出的資料品質問題；不能代替真實 R/Python 結果比對。
 
 ## F. 全新資料夾重現測試
 請找一位非主要作者同學，使用新的資料夾重新下載固定 commit/ZIP：
@@ -102,7 +102,13 @@ Rscript R/run_analysis.R
 | 失敗訊息與修正 | 無／待填 |
 | 最終結論 | 待驗收 |
 
-## H. 目前已知限制
+## H. AI Skill 驗證器目前已補強項目
+- 驗證摘要與分布的 `(k, rule)` 鍵集合完全一致。
+- 拒絕負值／超界 tail mass、負 PMF、超界 CDF／survival、小數 `k` 或 `draws`、不合法規則及 Q95 大於 Q99。
+- 比較 Python/R 的 PMF、CDF、survival、mean、sd 與 tail mass；Q95、Q99 仍採完全相同判準。
+- 測試套件含 13 個合成測試案例；最新執行結果請見 `records/AI_SKILL_TEST_RESULT.txt`。
+
+## I. 目前已知限制
 - 本研究的三種機制均為明確假設模型；端盒情境假設每盒剛好每款一個。
 - 成本指標是購買抽數，不是實際金額。
 - 兌換券規則假設三張重複券可立即免費兌換任一未擁有款。
