@@ -1,5 +1,5 @@
 ﻿檔名,用途,版本,公開範圍,相對路徑
-G13_manifest.csv,交件清單,v1.2.3,課程展示,G13_manifest.csv
+G13_manifest.csv,交件清單,v1.2.4,課程展示,G13_manifest.csv
 fig01_cdf_k6.webp,統計圖,v1.2,課程展示,assets/fig01_cdf_k6.webp
 fig02_tail_k6.webp,統計圖,v1.2,課程展示,assets/fig02_tail_k6.webp
 fig03_mean_by_k.webp,統計圖,v1.2,課程展示,assets/fig03_mean_by_k.webp
@@ -9,13 +9,13 @@ G13_code.zip,佐證文件,v1.2.3,課程展示,docs/G13_code.zip
 dictionary.txt,佐證文件,v1.2,課程展示,docs/dictionary.txt
 rights.txt,佐證文件,v1.2,課程展示,docs/rights.txt
 tests.txt,佐證文件,v1.2.3,課程展示,docs/tests.txt
-version.txt,佐證文件,v1.2.3,課程展示,docs/version.txt
+version.txt,佐證文件,v1.2.4,課程展示,docs/version.txt
 work.txt,佐證文件,v1.2.3,課程展示,docs/work.txt
-index.htm,首頁,v1.2.3,課程展示,index.htm
-G13_script.md,影片與字幕,v1.2,課程展示,media/G13_script.md
-G13_subtitles.srt,影片與字幕,v1.2,課程展示,media/G13_subtitles.srt
-G13_video.mp4,影片與字幕,v1.2,課程展示,media/G13_video.mp4
-G13_video_link.txt,影片與字幕,v1.2,課程展示,media/G13_video_link.txt
+index.htm,首頁,v1.2.4,課程展示,index.htm
+G13_script.md,原受評版影音資料,v1.2,課程展示,media/G13_script.md
+G13_subtitles.srt,原受評版影音資料,v1.2,課程展示,media/G13_subtitles.srt
+G13_video.mp4,原受評版影音資料,v1.2,課程展示,media/G13_video.mp4
+G13_video_link.txt,影片與字幕,v1.2.4,課程展示,media/G13_video_link.txt
 G13_Report.docx,書面報告,v1.2.3,課程展示,report/G13_Report.docx
 G13_Report.pdf,書面報告,v1.2.3,課程展示,report/G13_Report.pdf
 SKILL.md,重現程式與資料,v1.2,課程展示,repro/AI_SKILL/SKILL.md
@@ -41,3 +41,6 @@ activate.R,renv 啟動程式,v1.2.3,課程展示,repro/renv/activate.R
 settings.json,renv 專案設定,v1.2.3,課程展示,repro/renv/settings.json
 R_sessionInfo.txt,R 執行環境,v1.2.3,課程展示,repro/output/R_sessionInfo.txt
 r_python_exact_comparison.csv,Python 與 R 精確解比較,v1.2.3,課程展示,repro/output/r_python_exact_comparison.csv
+G13_script_demo.md,網頁操作示範版影音資料,v1.2.4,課程展示,media/G13_script_demo.md
+G13_subtitles_demo.srt,網頁操作示範版影音資料,v1.2.4,課程展示,media/G13_subtitles_demo.srt
+G13_video_demo.mp4,網頁操作示範版影音資料,v1.2.4,課程展示,media/G13_video_demo.mp4
