@@ -1,0 +1,9 @@
+摘要鍵數：18；分布列數：1377；Python 補入前段零機率列：129
+最大 mean 差異：4.97e-14
+最大 sd 差異：2.35e-14
+最大 tail_mass 差異：8.88e-16
+最大 pmf 差異：5.27e-16
+最大 cdf 差異：2.33e-15
+最大 survival 差異：1.89e-15
+容許值：1e-08
+PASS：Python/R 摘要、PMF、CDF、survival 與資料品質檢查通過

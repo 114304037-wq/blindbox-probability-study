@@ -56,6 +56,37 @@ class CrosscheckSkillTests(unittest.TestCase):
         mutate(rows)
         write_csv(path, rows)
 
+    def test_compact_python_matches_dense_r(self):
+        self.mutate_csv("python_exact_distribution.csv",
+                        lambda rows: rows.__setitem__(slice(None), [x for x in rows if x["draws"] == "6"]))
+        self.assertIn("零機率列：18", validate(self.folder)[0])
+
+    def test_partial_prefix_rejected(self):
+        self.mutate_csv("python_exact_distribution.csv", lambda rows: rows.pop(0))
+        with self.assertRaisesRegex(ValidationError, "起點"):
+            validate(self.folder)
+
+    def test_gap_rejected(self):
+        self.mutate_csv("python_exact_distribution.csv", lambda rows: rows.pop(3))
+        with self.assertRaisesRegex(ValidationError, "連續"):
+            validate(self.folder)
+
+    def test_missing_first_possible_draw(self):
+        self.mutate_csv("python_exact_distribution.csv", lambda rows: rows[6].update(draws="7"))
+        with self.assertRaisesRegex(ValidationError, "連續"):
+            validate(self.folder)
+
+    def test_impossible_early_finish(self):
+        self.mutate_csv("r_exact_distribution.csv", lambda rows: rows[0].update(pmf="1", cdf="1", survival="0"))
+        with self.assertRaisesRegex(ValidationError, "零機率"):
+            validate(self.folder)
+
+    def test_dense_r_required(self):
+        self.mutate_csv("r_exact_distribution.csv",
+                        lambda rows: rows.__setitem__(slice(None), [x for x in rows if x["draws"] == "6"]))
+        with self.assertRaisesRegex(ValidationError, "起點"):
+            validate(self.folder)
+
     def test_normal_six_style_case(self):
         self.assertTrue(any("PASS" in x for x in validate(self.folder)))
 

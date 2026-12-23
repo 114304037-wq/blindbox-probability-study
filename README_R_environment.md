@@ -13,7 +13,7 @@
 - 每抽獨立；抽完後母體恢復，等同取後放回。
 - 每一款中獎機率皆為 `1/k`。
 - 這是 Coupon Collector's Problem。
-- 若第 `j` 個新款的等待時間為幾何分布 `Geom(j/k)`，則集齊時間是這些等待時間的總和：
+- 若尚缺 `j` 款，取得下一個新款的等待時間為幾何分布 `Geom(j/k)`，則集齊時間是這些等待時間的總和：
 
   `E(T) = k * (1 + 1/2 + ... + 1/k)`
 
@@ -179,7 +179,7 @@ renv::restore()
 renv::status()
 ```
 
-renv.lock 固定套件版本，R 本身需另行安裝。原始環境記錄在 output/R_sessionInfo.txt。若只要核對精確解，可直接使用隨附的 Python 精確摘要與分布 CSV，從此步開始。要重建完整模擬圖，請先完成 Python 模擬。
+renv.lock 固定套件版本，R 本身需另行安裝。作者的原始環境紀錄另存於 records/20261223/evidence/author_windows_R_sessionInfo.txt。若只要核對精確解，可直接使用隨附的 Python 精確摘要與分布 CSV，從此步開始。要重建完整模擬圖，請先完成 Python 模擬。
 
 ### 步驟 7：執行 R 獨立計算與交叉驗證
 

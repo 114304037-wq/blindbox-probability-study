@@ -1,23 +1,43 @@
-# 技術驗證補件包（修正版）
+# 盲盒集齊的長尾風險
 
-將 `AI_SKILL/` 與 `records/` 複製到 blindbox-probability-study 專案根目錄。
+第 13 組 · 詹益有 · 115-1 程式設計與統計軟體
 
-- `AI_SKILL/SKILL.md`：跨語言驗證技能規格。
-- `AI_SKILL/scripts/validate_crosscheck.py`：Python/R 摘要、PMF、CDF、survival 與資料品質檢查器。
-- `AI_SKILL/tests/`：13 個合成測試案例，涵蓋正常、邊界及非法輸入。
-- `records/AI_WORKFLOW_LOG.md`：AI 協作流程、修改決策與測試狀態。
-- `records/REPRODUCIBILITY_RUNBOOK.md`：R 執行、交叉驗證與全新資料夾重現步驟。
-- `records/AI_SKILL_TEST_RESULT.txt`：本次修正版測試的實際執行紀錄。
+[操作互動模擬](https://infostat.nccu.edu.tw/StatSoft115/13/) ｜ [書面報告](G13/report/G13_Report.pdf) ｜ [簡報](G13/slides/G13_Slides.pdf) ｜ [影片與字幕](G13/media/) ｜ [原始交件](https://github.com/114304037-wq/blindbox-probability-study/releases/tag/final-v1.2.3)
 
-## 執行方式
+六款盲盒平均抽 14.7 次就能集齊，但要有 99% 把握，需要準備 36 抽。若每累積三個重複品可免費換一個缺款，99% 門檻降到 12 抽。保證端盒固定 6 抽。以上假設每款等機率，成本以付費抽數表示，不含商品定價、運費或稀有款。
 
-在專案根目錄執行：
+## 2026-12-23 技術補正
+
+本次只修正根目錄的 AI Skill 與說明文件，並附上重跑證據。原始 G13 展示資料夾及 final-v1.2.3 保持原樣。補正後請在儲存庫最上層執行以下指令，勿切換到舊版 G13/repro。
+
+### 離線查核
+
+已安裝 Python 3.12 的電腦可直接用標準函式庫驗收，通常只需數秒。Windows 如無法使用 python 指令，可改用 py -3。
 
 ```powershell
+python AI_SKILL/scripts/validate_crosscheck.py --output-dir records/20261223/output
 python -m unittest discover -s AI_SKILL/tests -v
-python AI_SKILL/scripts/validate_crosscheck.py --output-dir output --tolerance 1e-8
 ```
 
-第一個命令測試驗證器本身，使用合成資料；第二個命令才會讀取實際 Python/R 輸出。必須等 R 在使用者電腦實際執行並產生 `r_exact_summary.csv` 與 `r_exact_distribution.csv` 後，第二個命令才有完整資料可驗證。
+應見 18 組、1,377 列、補入 129 列、PASS 與 19 項測試通過。比較平均數、標準差、尾端機率、PMF、CDF、未完成機率，容差為 1e-8，Q95 與 Q99 須相等。可查看[修正前](records/20261223/evidence/before.txt)與[修正後](records/20261223/evidence/after.txt)的實際輸出。
 
-**重要：本補件包的 AI Skill 測試通過，不代表 R 已在實機執行成功，也不代表真實 Python/R 數值已經一致。** 請依 `records/REPRODUCIBILITY_RUNBOOK.md` 完成後續步驟。
+### 從模型重算
+
+請在副本依[環境與重跑說明](README_R_environment.md)建立 Python 環境與執行 renv::restore()，首次下載套件需要網路。專案不呼叫外部 AI API，分析不產生 API 費用。每組模擬十萬次，共 180 萬次。執行時間依設備而異，請預留數分鐘。
+
+```powershell
+python -m unittest discover -s tests -v
+python python/run_analysis.py --ks 3 4 6 8 10 12 --simulations 100000 --seed 20261221
+Rscript R/run_analysis.R
+python AI_SKILL/scripts/validate_crosscheck.py --output-dir output
+```
+
+若尚未安裝繪圖套件，可將第三行換成 `Rscript --vanilla records/20261223/evidence/recompute_exact.R`，只重算數值。完整流程會改寫 output 同名檔案。模擬值可能受環境影響，判讀時請和精確值及標準誤比較。
+
+## 資料、驗證與限制
+
+資料來自自訂模型。Python 計算精確解與模擬，R 獨立重算及繪圖。作者負責研究設計、執行與判讀，AI 協助撰寫、測試及查核。外部試跑與此次獨立計算分別記錄。未以本次結果推定 Windows 套件還原成功。
+
+- [資料字典](G13/docs/dictionary.txt)與[素材授權](G13/docs/rights.txt)
+- [AI 技能](AI_SKILL/SKILL.md)與[協作紀錄](records/AI_WORKFLOW_LOG.md)
+- [重現驗收紀錄](records/REPRODUCIBILITY_RUNBOOK.md)與[模型測試](records/20261223/evidence/model_tests.txt)

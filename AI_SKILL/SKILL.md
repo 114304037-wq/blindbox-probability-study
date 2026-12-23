@@ -35,7 +35,7 @@ description: 驗證同一機率模型由 Python 與 R 獨立計算的摘要及�
 8. 檢查 mean、sd、分位數、tail mass、PMF、CDF、survival 均為有限數值；sd、分位數不得為負，Q95 不得大於 Q99。
 9. 檢查 PMF 與 tail mass 介於 0 與 1、CDF 與 survival 介於 0 與 1、CDF 單調不減、`survival = max(0, 1-CDF)`，以及 PMF 累積值與 CDF 相符。
 10. 比較 Python/R 的 PMF、CDF、survival；三者最大絕對差異均不得超過容許值。
-7. 任一必要檢查失敗時回傳非零結束碼，停止後續正式圖表或報告更新。
+11. 任一必要檢查失敗時回傳非零結束碼，停止後續正式圖表或報告更新。
 
 ## 輸出格式
 - 終端機列出檢查項目、最大差異與 PASS/FAIL。
@@ -62,7 +62,7 @@ description: 驗證同一機率模型由 Python 與 R 獨立計算的摘要及�
 - 缺檔或欄位不足：先依 README 重新執行 Python 與 R。
 - 重複鍵：回到輸出產生程式檢查資料列生成及合併鍵。
 - 摘要差異：檢查模型假設、停止條件、tail tolerance、分位數定義及 R/Python 版本。
-- CDF 差異：檢查 PMF 遞推、抽數索引是否從 0 起算，以及分布截斷範圍。
+- CDF 差異：檢查 PMF 遞推、R 是否從 0 起算、Python 是否從 0 或 k 起算，以及分布截斷範圍。
 - 修正後必須從乾淨輸出目錄重新執行，不可沿用舊 CSV。
 
 ## 放置位置與啟用
@@ -77,3 +77,6 @@ python AI_SKILL/scripts/validate_crosscheck.py --output-dir output
 ```powershell
 python -m unittest discover -s AI_SKILL/tests -v
 ```
+
+## 2026-12-23 補正規則
+本技能限每抽最多增加一種收藏的三種模型。R 每組須自 0 連續列出，Python 可從 0 或 k 起始。因第 k 抽之前不可能集齊，僅當 Python 從 k 起始，才依完整 R 索引在記憶體補上 0 到 k−1 抽，PMF 和 CDF 為 0、survival 為 1。保留完整鍵集合、機率、總和與分位數檢查。其他起點、中間缺列、前段非零、整組遺漏或兩邊終點不同，均應拒絕。未來若加入一次取得多款的新機制，須重新推導最早集齊抽數。

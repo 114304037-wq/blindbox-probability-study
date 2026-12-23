@@ -119,17 +119,25 @@ def validate_distribution(rows: list[dict], summary_index: dict, label: str,
     for key, group in grouped.items():
         group.sort(key=lambda x: integer_value(x, "draws", file_name))
         draws = [integer_value(x, "draws", file_name) for x in group]
-        if draws != list(range(len(draws))):
-            raise ValidationError(f"{label} 分布抽數索引必須從 0 連續遞增：{key}")
+        # Python can omit the entire impossible prefix. R must be dense.
+        k = integer_value(group[0], "k", file_name)
+        start = draws[0]
+        if start != 0 and not (label == "python" and start == k):
+            raise ValidationError(f"{label} 分布起點錯誤：{key}, draws={start}")
+        if draws[-1] < k or any(n != i + start for i, n in enumerate(draws)):
+            raise ValidationError(f"{label} 分布抽數須連續且涵蓋第 k 抽：{key}")
         cdfs = [number(x, "cdf", file_name) for x in group]
         pmfs = [number(x, "pmf", file_name) for x in group]
+        for n, row, mass, cum in zip(draws, group, pmfs, cdfs):
+            if n < k and (mass != 0 or cum != 0 or number(row, "survival", file_name) != 1):
+                raise ValidationError(f"{label} 第 k 抽之前必須是零機率：{key}, draws={n}")
         if any(cdfs[i] + tol < cdfs[i - 1] for i in range(1, len(cdfs))):
             raise ValidationError(f"{label} CDF 非單調：{key}")
         running = 0.0
         for i, (pval, cval) in enumerate(zip(pmfs, cdfs)):
             running += pval
             if not close(running, cval, max(tol, 1e-10)):
-                raise ValidationError(f"{label} PMF 累積與 CDF 不符：{key}, draws={i}")
+                raise ValidationError(f"{label} PMF 累積與 CDF 不符：{key}, draws={draws[i]}")
         tail_mass = number(summary_index[key], "tail_mass", f"{label}_exact_summary.csv")
         if not close(sum(pmfs) + tail_mass, 1.0, max(tol, 1e-10)):
             raise ValidationError(
@@ -151,6 +159,13 @@ def validate(output_dir: Path, tol: float = 1e-8) -> list[str]:
         raise ValidationError("Python/R 摘要鍵集合不同")
     pdm = validate_distribution(pd, psm, "python", tol)
     rdm = validate_distribution(rd, rsm, "r", tol)
+    # Only reconstruct mathematically impossible rows, never fill a missing
+    # possible outcome. Iterate over verified dense R keys, not an unchecked k.
+    added = 0
+    for key in rdm:
+        if key not in pdm and float(key[2]) < float(key[0]):
+            pdm[key] = {"pmf": "0", "cdf": "0", "survival": "1"}
+            added += 1
     if set(pdm) != set(rdm):
         raise ValidationError("Python/R 分布鍵集合不同；不可只比較交集")
 
@@ -177,7 +192,7 @@ def validate(output_dir: Path, tol: float = 1e-8) -> list[str]:
             if diff > tol:
                 raise ValidationError(f"{key} 的 {field} 差異 {diff:.3g} 超過容許值 {tol}")
 
-    messages = [f"摘要鍵數：{len(psm)}；分布列數：{len(pdm)}"]
+    messages = [f"摘要鍵數：{len(psm)}；分布列數：{len(pdm)}；Python 補入前段零機率列：{added}"]
     messages.extend(f"最大 {field} 差異：{maxima[field]:.3g}" for field in maxima)
     messages.extend([f"容許值：{tol:g}",
                      "PASS：Python/R 摘要、PMF、CDF、survival 與資料品質檢查通過"])

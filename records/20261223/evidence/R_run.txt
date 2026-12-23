@@ -1,0 +1,102 @@
+
+R 精確解：
+  k     rule      mean         sd q95 q99
+  3   random  5.500000  2.5980762  11  15
+  3 exchange  4.374486  0.8910202   5   7
+  3      box  3.000000  0.0000000   3   3
+  4   random  8.333333  3.8005848  16  21
+  4 exchange  5.914673  0.9852028   8   8
+  4      box  4.000000  0.0000000   4   4
+  6   random 14.700000  6.2441973  27  36
+  6 exchange  9.036133  1.3103219  12  12
+  6      box  6.000000  0.0000000   6   6
+  8   random 21.742857  8.7184950  38  51
+  8 exchange 12.235239  1.5816664  14  16
+  8      box  8.000000  0.0000000   8   8
+ 10   random 29.289683 11.2110254  51  66
+ 10 exchange 15.469701  1.8052019  18  20
+ 10      box 10.000000  0.0000000  10  10
+ 12   random 37.238528 13.7156155  63  82
+ 12 exchange 18.722313  2.0010698  22  24
+ 12      box 12.000000  0.0000000  12  12
+
+R 與 Python 精確解交叉比較：
+  k     rule mean_python  sd_python q95_python q99_python    mean_r       sd_r
+ 10      box   10.000000  0.0000000         10         10 10.000000  0.0000000
+ 10 exchange   15.469701  1.8052019         18         20 15.469701  1.8052019
+ 10   random   29.289683 11.2110254         51         66 29.289683 11.2110254
+ 12      box   12.000000  0.0000000         12         12 12.000000  0.0000000
+ 12 exchange   18.722313  2.0010698         22         24 18.722313  2.0010698
+ 12   random   37.238528 13.7156155         63         82 37.238528 13.7156155
+  3      box    3.000000  0.0000000          3          3  3.000000  0.0000000
+  3 exchange    4.374486  0.8910202          5          7  4.374486  0.8910202
+  3   random    5.500000  2.5980762         11         15  5.500000  2.5980762
+  4      box    4.000000  0.0000000          4          4  4.000000  0.0000000
+  4 exchange    5.914673  0.9852028          8          8  5.914673  0.9852028
+  4   random    8.333333  3.8005848         16         21  8.333333  3.8005848
+  6      box    6.000000  0.0000000          6          6  6.000000  0.0000000
+  6 exchange    9.036133  1.3103219         12         12  9.036133  1.3103219
+  6   random   14.700000  6.2441973         27         36 14.700000  6.2441973
+  8      box    8.000000  0.0000000          8          8  8.000000  0.0000000
+  8 exchange   12.235239  1.5816664         14         16 12.235239  1.5816664
+  8   random   21.742857  8.7184950         38         51 21.742857  8.7184950
+ q95_r q99_r mean_abs_diff  sd_abs_diff q95_equal q99_equal max_abs_cdf_diff
+    10    10  0.000000e+00 0.000000e+00      TRUE      TRUE     0.000000e+00
+    18    20  0.000000e+00 7.771561e-15      TRUE      TRUE     3.330669e-16
+    51    66  0.000000e+00 0.000000e+00      TRUE      TRUE     1.887379e-15
+    12    12  0.000000e+00 0.000000e+00      TRUE      TRUE     0.000000e+00
+    22    24  3.552714e-15 2.842171e-14      TRUE      TRUE     2.220446e-16
+    63    82  7.105427e-15 0.000000e+00      TRUE      TRUE     7.771561e-16
+     3     3  0.000000e+00 0.000000e+00      TRUE      TRUE     0.000000e+00
+     5     7  8.881784e-16 1.998401e-15      TRUE      TRUE     0.000000e+00
+    11    15  0.000000e+00 0.000000e+00      TRUE      TRUE     1.110223e-16
+     4     4  0.000000e+00 0.000000e+00      TRUE      TRUE     0.000000e+00
+     8     8  0.000000e+00 0.000000e+00      TRUE      TRUE     0.000000e+00
+    16    21  1.776357e-15 0.000000e+00      TRUE      TRUE     3.330669e-16
+     6     6  0.000000e+00 0.000000e+00      TRUE      TRUE     0.000000e+00
+    12    12  0.000000e+00 0.000000e+00      TRUE      TRUE     1.110223e-16
+    27    36  0.000000e+00 8.881784e-16      TRUE      TRUE     7.771561e-16
+     8     8  0.000000e+00 0.000000e+00      TRUE      TRUE     0.000000e+00
+    14    16  0.000000e+00 0.000000e+00      TRUE      TRUE     0.000000e+00
+    38    51  3.552714e-15 0.000000e+00      TRUE      TRUE     5.551115e-16
+ exact_match_1e8
+            TRUE
+            TRUE
+            TRUE
+            TRUE
+            TRUE
+            TRUE
+            TRUE
+            TRUE
+            TRUE
+            TRUE
+            TRUE
+            TRUE
+            TRUE
+            TRUE
+            TRUE
+            TRUE
+            TRUE
+            TRUE
+R version 4.5.0 (2025-04-11)
+Platform: x86_64-pc-linux-gnu
+Running under: Debian GNU/Linux 13 (trixie)
+
+Matrix products: default
+BLAS:   /usr/lib/x86_64-linux-gnu/blas/libblas.so.3.12.1 
+LAPACK: /usr/lib/x86_64-linux-gnu/lapack/liblapack.so.3.12.1;  LAPACK version 3.12.0
+
+locale:
+ [1] LC_CTYPE=C.UTF-8       LC_NUMERIC=C           LC_TIME=C.UTF-8       
+ [4] LC_COLLATE=C.UTF-8     LC_MONETARY=C.UTF-8    LC_MESSAGES=C.UTF-8   
+ [7] LC_PAPER=C.UTF-8       LC_NAME=C              LC_ADDRESS=C          
+[10] LC_TELEPHONE=C         LC_MEASUREMENT=C.UTF-8 LC_IDENTIFICATION=C   
+
+time zone: Etc/GMT-8
+tzcode source: system (glibc)
+
+attached base packages:
+[1] stats     graphics  grDevices utils     datasets  methods   base     
+
+loaded via a namespace (and not attached):
+[1] compiler_4.5.0

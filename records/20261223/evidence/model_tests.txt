@@ -1,0 +1,12 @@
+test_box_is_deterministic (test_models.BlindBoxModelTests.test_box_is_deterministic) ... ok
+test_exchange_k6 (test_models.BlindBoxModelTests.test_exchange_k6) ... ok
+test_exchange_transition_rows_sum_to_one (test_models.BlindBoxModelTests.test_exchange_transition_rows_sum_to_one) ... ok
+test_invalid_k_rejected (test_models.BlindBoxModelTests.test_invalid_k_rejected) ... ok
+test_k_one_all_rules (test_models.BlindBoxModelTests.test_k_one_all_rules) ... ok
+test_random_coupon_collector_k6 (test_models.BlindBoxModelTests.test_random_coupon_collector_k6) ... ok
+test_seed_reproducibility (test_models.BlindBoxModelTests.test_seed_reproducibility) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.097s
+
+OK
